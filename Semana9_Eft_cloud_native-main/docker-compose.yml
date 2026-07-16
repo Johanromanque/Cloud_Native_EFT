@@ -1,0 +1,43 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-guias
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - guias-network
+
+  ms-guias:
+    build: .
+    container_name: ms-guias-despacho
+    restart: unless-stopped
+    depends_on:
+      - rabbitmq
+    ports:
+      - "8080:8080"
+    environment:
+      EFS_PATH: /app/efs
+      S3_BUCKET: guias-despacho
+      AWS_REGION: us-east-1
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: admin
+      RABBITMQ_PASSWORD: admin123
+    volumes:
+      - ./efs-local:/app/efs
+    networks:
+      - guias-network
+
+volumes:
+  rabbitmq_data:
+
+networks:
+  guias-network:
+    driver: bridge
